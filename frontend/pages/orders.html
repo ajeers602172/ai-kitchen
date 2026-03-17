@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — My Orders</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+  <div class="nav-links">
+    <a href="marketplace.html" class="hide-mobile">Shop</a>
+    <a href="recipe.html" class="hide-mobile">AI Recipe</a>
+    <a href="cart.html" class="cart-icon">🛒 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    <div id="nav-user" style="display:none;align-items:center;gap:12px;">
+      <a href="profile.html">👤 <span id="nav-username"></span></a>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<div class="orders-page">
+  <h1 style="font-size:1.6rem;font-weight:900;margin-bottom:6px;">📦 My Orders</h1>
+  <p style="color:var(--text-muted);margin-bottom:24px;">Track all your past and current orders here</p>
+  <div id="orders-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+</div>
+
+<!-- Tracking detail modal -->
+<div class="modal-overlay hidden" id="track-modal">
+  <div class="modal" style="max-width:560px;">
+    <h2>📍 Order Tracking</h2>
+    <div id="track-content"></div>
+    <button class="btn btn-outline" style="margin-top:20px;width:100%;" onclick="document.getElementById('track-modal').classList.add('hidden')">Close</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+const STATUSES = ['PENDING_PAYMENT','PAID','PACKING','SHIPPED','DELIVERED'];
+
+async function loadOrders() {
+  if (!requireAuth()) return;
+  try {
+    const orders = await API.orders.list();
+    if (!orders.length) {
+      document.getElementById('orders-list').innerHTML=`<div class="empty-state"><div class="icon">📦</div><h3>No orders yet</h3><p>Place your first order from the cart!</p><a href="marketplace.html" class="btn btn-primary">Shop Now</a></div>`;
+      return;
+    }
+    document.getElementById('orders-list').innerHTML = orders.map(o=>renderOrder(o)).join('');
+  } catch(e) {
+    document.getElementById('orders-list').innerHTML=`<p style="color:var(--text-muted)">${e.message}</p>`;
+  }
+}
+
+function trackingBar(status) {
+  const idx = STATUSES.indexOf(status);
+  return `<div class="tracking-bar">${STATUSES.map((s,i)=>`
+    <div class="track-step ${i<idx?'done':i===idx?'active':''}">
+      <div class="dot">${i<idx?'✓':i+1}</div>
+      <label>${s.replace('_',' ')}</label>
+    </div>`).join('')}</div>`;
+}
+
+function renderOrder(o) {
+  const canceled = o.status==='CANCELLED';
+  return `<div class="order-card">
+    <div class="order-top">
+      <div>
+        <div class="order-id">Order #${o.id} · ${formatDate(o.created_at)}</div>
+        <div style="margin-top:6px;">${(o.items||[]).map(i=>`<span style="font-size:0.87rem;">${i.product_name_snapshot} ×${i.quantity}</span>`).join(', ')}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="order-total">${formatPrice(o.total_amount)}</div>
+        <span class="status-badge status-${o.status}">${o.status.replace(/_/g,' ')}</span>
+      </div>
+    </div>
+    ${canceled ? '' : trackingBar(o.status)}
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <button class="btn btn-outline btn-sm" onclick="viewTracking(${o.id})">📍 Live Track</button>
+      ${o.qr_code_path?`<button class="btn btn-outline btn-sm" onclick="viewQR('http://localhost:8000/static/qrcodes/${o.id}.png','${formatPrice(o.total_amount)}')">💳 Pay QR</button>`:''}
+    </div>
+  </div>`;
+}
+
+async function viewTracking(orderId) {
+  document.getElementById('track-content').innerHTML='<div class="loading-wrap"><div class="spinner"></div></div>';
+  document.getElementById('track-modal').classList.remove('hidden');
+  try {
+    const o = await API.orders.get(orderId);
+    const events = (o.tracking_events || []).slice().reverse();
+    document.getElementById('track-content').innerHTML = `
+      ${trackingBar(o.status)}
+      <h4 style="margin:16px 0 10px;font-size:0.85rem;color:var(--text-muted);">ACTIVITY LOG</h4>
+      ${events.map(e=>`<div style="display:flex;gap:12px;margin-bottom:10px;font-size:0.88rem;">
+        <span class="status-badge status-${e.status}" style="flex-shrink:0;">${e.status.replace(/_/g,' ')}</span>
+        <span style="color:var(--text-muted);">${e.note||''}</span>
+      </div>`).join('')}
+      <div style="margin-top:16px;padding:12px;background:var(--gray);border-radius:8px;font-size:0.82rem;color:var(--text-muted);">
+        💡 Status updates are streamed via SSE. Connect via <code>GET /api/v1/orders/${orderId}/track/sse</code>
+      </div>`;
+  } catch(e) { document.getElementById('track-content').innerHTML=`<p style="color:var(--text-muted)">${e.message}</p>`; }
+}
+
+function viewQR(src, amount) {
+  document.getElementById('track-content').innerHTML=`<div style="text-align:center;padding:20px;">
+    <p style="font-size:1.1rem;font-weight:800;margin-bottom:16px;">Scan to pay ${amount}</p>
+    <img src="${src}" style="width:200px;height:200px;border-radius:8px;border:2px solid var(--gray2);"/>
+    <p style="color:var(--text-muted);font-size:0.82rem;margin-top:10px;">Pay via any UPI app</p>
+  </div>`;
+  document.getElementById('track-modal').classList.remove('hidden');
+}
+
+updateNavAuth(); updateCartBadge(); loadOrders();
+</script>
+</body>
+</html>

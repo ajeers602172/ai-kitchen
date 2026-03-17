@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — AI Recipe Generator</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+  <div class="nav-links">
+    <a href="marketplace.html" class="hide-mobile">Shop</a>
+    <a href="blogs.html" class="hide-mobile">Blogs</a>
+    <a href="cart.html" class="cart-icon">🛒 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    <div id="nav-user" style="display:none;align-items:center;gap:12px;">
+      <a href="profile.html">👤 <span id="nav-username"></span></a>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<div class="recipe-page">
+  <h1 style="font-size:1.8rem;font-weight:900;margin-bottom:6px;">🤖 AI Recipe Generator</h1>
+  <p style="color:var(--text-muted);margin-bottom:24px;">Type your ingredients or upload a photo — get a personalised recipe instantly!</p>
+
+  <div class="recipe-tabs">
+    <div class="tab active" onclick="switchMode('text')">✏️ Type Ingredients</div>
+    <div class="tab" onclick="switchMode('image')">📷 Upload Image (OCR)</div>
+    <div class="tab" onclick="switchMode('history')">📋 My Recipes</div>
+  </div>
+
+  <!-- TEXT MODE -->
+  <div id="mode-text">
+    <div class="recipe-card" style="box-shadow:none;border:1.5px solid var(--gray2);">
+      <label style="font-size:0.85rem;font-weight:700;margin-bottom:8px;display:block;">Enter ingredients (comma-separated)</label>
+      <textarea id="text-input" placeholder="e.g. tomato, onion, garlic, paneer, rice…" style="width:100%;min-height:100px;border:1.5px solid var(--gray2);border-radius:8px;padding:12px;font-size:0.95rem;outline:none;resize:vertical;font-family:inherit;"></textarea>
+      <button class="btn btn-primary" style="margin-top:14px;" onclick="generateFromText()" id="text-btn">🍽️ Generate Recipe</button>
+    </div>
+    <div id="text-result"></div>
+  </div>
+
+  <!-- IMAGE MODE -->
+  <div id="mode-image" style="display:none;">
+    <div class="recipe-card" style="box-shadow:none;border:1.5px solid var(--gray2);">
+      <div class="upload-area" id="upload-area" onclick="document.getElementById('img-input').click()">
+        <div class="upload-icon">📷</div>
+        <p>Click to upload a photo of your ingredients / fridge</p>
+        <p style="font-size:0.78rem;margin-top:4px;">Supports JPG, PNG, WEBP</p>
+      </div>
+      <input type="file" id="img-input" accept="image/*" style="display:none;" onchange="handleImageUpload(this)"/>
+    </div>
+    <div id="detected-section" style="display:none;">
+      <div class="recipe-card" style="box-shadow:none;border:1.5px solid var(--gray2);margin-top:16px;">
+        <h4 style="margin-bottom:12px;">Detected Ingredients — review &amp; edit:</h4>
+        <div class="detected-chips" id="detected-chips"></div>
+        <div style="display:flex;gap:10px;margin-top:8px;">
+          <input type="text" id="add-ingredient" placeholder="Add more…" style="flex:1;padding:9px 12px;border:1.5px solid var(--gray2);border-radius:8px;font-size:0.88rem;outline:none;"/>
+          <button class="btn btn-outline btn-sm" onclick="addIngredient()">Add</button>
+        </div>
+        <button class="btn btn-primary" style="margin-top:14px;" onclick="generateFromOcr()">🍽️ Generate Recipe</button>
+      </div>
+    </div>
+    <div id="ocr-result"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="mode-history" style="display:none;">
+    <div id="history-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+let detectedIngredients = [];
+
+function switchMode(mode) {
+  ['text','image','history'].forEach(m => {
+    document.getElementById(`mode-${m}`).style.display = m===mode?'block':'none';
+    document.querySelectorAll('.recipe-tabs .tab')[['text','image','history'].indexOf(m)].classList.toggle('active', m===mode);
+  });
+  if (mode==='history') loadHistory();
+}
+
+async function generateFromText() {
+  if (!requireAuth()) return;
+  const ing = document.getElementById('text-input').value.trim();
+  if (!ing) { showToast('Please enter ingredients','error'); return; }
+  const btn = document.getElementById('text-btn');
+  btn.textContent='Generating…'; btn.disabled=true;
+  try {
+    const r = await API.recipes.generateText({ ingredients: ing });
+    document.getElementById('text-result').innerHTML = renderRecipeCard(r);
+    showToast('Recipe generated! 🎉');
+  } catch(e) { showToast(e.message,'error'); }
+  btn.textContent='🍽️ Generate Recipe'; btn.disabled=false;
+}
+
+async function handleImageUpload(input) {
+  if (!requireAuth()) return;
+  const file = input.files[0]; if (!file) return;
+  document.getElementById('upload-area').innerHTML = `<div class="upload-icon">⏳</div><p>Extracting ingredients via OCR…</p>`;
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const res = await API.recipes.ocrExtract(fd);
+    detectedIngredients = [...res.detected_ingredients];
+    renderChips();
+    document.getElementById('detected-section').style.display='block';
+    showToast(`${detectedIngredients.length} ingredients detected 🔍`);
+  } catch(e) {
+    showToast(e.message,'error');
+    document.getElementById('upload-area').innerHTML=`<div class="upload-icon">📷</div><p>Click to upload again</p>`;
+  }
+}
+
+function renderChips() {
+  document.getElementById('detected-chips').innerHTML = detectedIngredients.map((ing,i)=>`
+    <div class="chip">${ing} <span class="remove" onclick="removeIngredient(${i})">×</span></div>`).join('');
+}
+function removeIngredient(i) { detectedIngredients.splice(i,1); renderChips(); }
+function addIngredient() {
+  const v = document.getElementById('add-ingredient').value.trim();
+  if (v) { detectedIngredients.push(v); renderChips(); document.getElementById('add-ingredient').value=''; }
+}
+
+async function generateFromOcr() {
+  if (!requireAuth()) return;
+  if (!detectedIngredients.length) { showToast('No ingredients to use','error'); return; }
+  try {
+    const r = await API.recipes.generateText({ ingredients: detectedIngredients.join(', ') });
+    document.getElementById('ocr-result').innerHTML = renderRecipeCard(r);
+    showToast('Recipe ready! 🎉');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function loadHistory() {
+  if (!requireAuth()) return;
+  try {
+    const list = await API.recipes.history();
+    if (!list.length) {
+      document.getElementById('history-list').innerHTML=`<div class="empty-state"><div class="icon">🍽️</div><h3>No recipes yet</h3><p>Generate your first AI recipe above!</p></div>`;
+      return;
+    }
+    document.getElementById('history-list').innerHTML = list.map(r=>renderRecipeCard(r)).join('');
+  } catch(e) { document.getElementById('history-list').innerHTML=`<p style="color:var(--text-muted)">${e.message}</p>`; }
+}
+
+function renderRecipeCard(r) {
+  const subs = r.substitutes && Object.keys(r.substitutes).length ? `
+    <div class="substitute-box">
+      <h4>🔄 Allergy Substitutes</h4>
+      <ul style="margin-top:8px;">${Object.entries(r.substitutes).map(([k,v])=>`<li><b>${k}</b> → ${v}</li>`).join('')}</ul>
+    </div>` : '';
+  return `<div class="recipe-card" style="margin-top:20px;">
+    <h2>${r.title}</h2>
+    <div class="time-badge">⏱ ${r.time_minutes || 30} mins</div>
+    <h4>Ingredients</h4>
+    <ul style="margin-bottom:16px;">${(r.ingredients||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+    <h4>Steps</h4>
+    <ol>${(r.steps||[]).map(s=>`<li>${s}</li>`).join('')}</ol>
+    ${subs}
+    ${r.created_at?`<p style="font-size:0.78rem;color:var(--text-muted);margin-top:14px;">${formatDate(r.created_at)}</p>`:''}
+  </div>`;
+}
+
+updateNavAuth(); updateCartBadge();
+</script>
+</body>
+</html>

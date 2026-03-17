@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — Profile</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+  <div class="nav-links">
+    <a href="marketplace.html" class="hide-mobile">Shop</a>
+    <a href="orders.html" class="hide-mobile">Orders</a>
+    <a href="cart.html" class="cart-icon">🛒 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    <div id="nav-user" style="display:none;align-items:center;gap:12px;">
+      <span>👤 <span id="nav-username"></span></span>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<div class="profile-page">
+  <h1 style="font-size:1.5rem;font-weight:900;margin-bottom:20px;">👤 My Profile</h1>
+
+  <!-- Account Info -->
+  <div class="profile-card" id="account-card">
+    <h3>Account Details</h3>
+    <div class="loading-wrap"><div class="spinner"></div></div>
+  </div>
+
+  <!-- Allergy & Diet Settings -->
+  <div class="profile-card">
+    <h3>🥗 Allergy & Diet Settings</h3>
+    <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">These settings are used to filter AI recipe suggestions automatically.</p>
+    <div class="form-group">
+      <label>Allergies (press Enter to add)</label>
+      <div class="tags-input" id="allergy-chips"></div>
+      <input type="text" id="allergy-input" placeholder="e.g. peanut, milk, egg…" onkeydown="addTag(event,'allergy')"/>
+    </div>
+    <div class="form-group">
+      <label>Diet Preferences (press Enter to add)</label>
+      <div class="tags-input" id="diet-chips"></div>
+      <input type="text" id="diet-input" placeholder="e.g. vegan, keto, gluten-free…" onkeydown="addTag(event,'diet')"/>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="saveSettings()">Save Settings</button>
+  </div>
+
+  <!-- Addresses -->
+  <div class="profile-card">
+    <h3>📍 Delivery Addresses</h3>
+    <div id="addr-list"><div class="loading-wrap"><div class="spinner"></div></div></div>
+    <button class="btn btn-outline btn-sm" style="margin-top:14px;" onclick="toggleAddressForm()">+ Add New Address</button>
+    <div id="addr-form" style="display:none;margin-top:16px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group"><label>Label</label><input type="text" id="a-label" value="Home"/></div>
+        <div class="form-group"><label>Pincode</label><input type="text" id="a-pin"/></div>
+        <div class="form-group" style="grid-column:1/-1"><label>Address Line 1</label><input type="text" id="a-line1"/></div>
+        <div class="form-group" style="grid-column:1/-1"><label>Address Line 2 (optional)</label><input type="text" id="a-line2"/></div>
+        <div class="form-group"><label>City</label><input type="text" id="a-city"/></div>
+        <div class="form-group"><label>State</label><input type="text" id="a-state"/></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn btn-primary btn-sm" onclick="saveAddress()">Save Address</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleAddressForm()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+let allergies = [], diets = [];
+
+async function loadProfile() {
+  if (!requireAuth()) return;
+  try {
+    const user = await API.profile.me();
+    document.getElementById('account-card').innerHTML=`<h3>Account Details</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><p style="font-size:0.78rem;color:var(--text-muted);">Username</p><p style="font-weight:700;">${user.username}</p></div>
+        <div><p style="font-size:0.78rem;color:var(--text-muted);">Email</p><p style="font-weight:700;">${user.email}</p></div>
+        <div><p style="font-size:0.78rem;color:var(--text-muted);">Role</p><span class="status-badge status-PAID">${user.role}</span></div>
+        <div><p style="font-size:0.78rem;color:var(--text-muted);">Member Since</p><p style="font-weight:700;">${formatDate(user.created_at)}</p></div>
+      </div>`;
+    const s = await API.profile.getSettings();
+    allergies = s.allergies || []; diets = s.diet_preferences || [];
+    renderTags('allergy', allergies);
+    renderTags('diet', diets);
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function loadAddresses() {
+  try {
+    const addrs = await API.addresses.list();
+    document.getElementById('addr-list').innerHTML = addrs.length ?
+      addrs.map(a=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:8px;background:var(--gray);margin-bottom:10px;">
+        <div><p style="font-weight:700;">${a.label}</p><p style="font-size:0.85rem;color:var(--text-muted);">${a.line1}${a.line2?', '+a.line2:''}, ${a.city}, ${a.state} — ${a.pincode}</p></div>
+        <button onclick="deleteAddr(${a.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1.2rem;">🗑</button>
+      </div>`).join('')
+      : '<p style="color:var(--text-muted);font-size:0.88rem;">No addresses saved yet.</p>';
+  } catch(e) {}
+}
+
+function renderTags(type, arr) {
+  const id = type==='allergy'?'allergy-chips':'diet-chips';
+  document.getElementById(id).innerHTML = arr.map((t,i)=>`
+    <div class="chip">${t} <span class="remove" onclick="removeTag('${type}',${i})">×</span></div>`).join('');
+}
+
+function addTag(e, type) {
+  if (e.key !== 'Enter') return;
+  const inputId = type==='allergy'?'allergy-input':'diet-input';
+  const val = document.getElementById(inputId).value.trim();
+  if (!val) return;
+  if (type==='allergy') allergies.push(val);
+  else diets.push(val);
+  renderTags(type, type==='allergy'?allergies:diets);
+  document.getElementById(inputId).value='';
+}
+
+function removeTag(type, i) {
+  if (type==='allergy') { allergies.splice(i,1); renderTags('allergy',allergies); }
+  else { diets.splice(i,1); renderTags('diet',diets); }
+}
+
+async function saveSettings() {
+  try {
+    await API.profile.updateSettings({ allergies, diet_preferences: diets });
+    showToast('Settings saved! 🥗');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+function toggleAddressForm() {
+  const f = document.getElementById('addr-form');
+  f.style.display = f.style.display==='none' ? 'block' : 'none';
+}
+
+async function saveAddress() {
+  const body = {
+    label: document.getElementById('a-label').value||'Home',
+    line1: document.getElementById('a-line1').value,
+    city:  document.getElementById('a-city').value,
+    state: document.getElementById('a-state').value,
+    pincode: document.getElementById('a-pin').value,
+    line2: document.getElementById('a-line2').value||null,
+  };
+  if (!body.line1||!body.city||!body.state||!body.pincode) { showToast('Fill all required fields','error'); return; }
+  try {
+    await API.addresses.create(body);
+    showToast('Address saved!');
+    toggleAddressForm();
+    loadAddresses();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteAddr(id) {
+  if (!confirm('Remove this address?')) return;
+  try { await API.addresses.delete(id); showToast('Address removed'); loadAddresses(); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+updateNavAuth(); updateCartBadge(); loadProfile(); loadAddresses();
+</script>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Kitchen — Home</title>
+
+    <link rel="stylesheet" href="../css/style.css" />
+
+    <style>
+      .welcome-bar {
+        background: linear-gradient(120deg, #e23744, #8b1a24);
+        color: white;
+        padding: 28px 5%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .welcome-bar h2 {
+        font-size: 1.5rem;
+        font-weight: 900;
+      }
+      .welcome-bar p {
+        opacity: 0.85;
+        margin-top: 4px;
+        font-size: 0.95rem;
+      }
+
+      .welcome-bar .avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        font-weight: 900;
+      }
+
+      .qsearch {
+        padding: 18px 5% 0;
+      }
+
+      .qsearch input {
+        width: 100%;
+        padding: 14px 20px;
+        border: 1.5px solid var(--gray2);
+        border-radius: 10px;
+        font-size: 1rem;
+        outline: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+      }
+
+      .qsearch input:focus {
+        border-color: var(--red);
+      }
+
+      .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        padding: 24px 5% 0;
+      }
+
+      .qa-card {
+        border-radius: var(--radius);
+        padding: 22px 16px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          transform 0.18s,
+          box-shadow 0.18s;
+      }
+
+      .qa-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-hover);
+      }
+
+      .qa-card .qa-icon {
+        font-size: 2rem;
+        margin-bottom: 8px;
+      }
+      .qa-card h4 {
+        font-size: 0.9rem;
+        font-weight: 800;
+        margin-bottom: 3px;
+      }
+      .qa-card p {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .qa-green {
+        background: #eafaf1;
+      }
+      .qa-blue {
+        background: #eaf4ff;
+      }
+      .qa-yellow {
+        background: #fffbea;
+      }
+      .qa-red {
+        background: var(--red-light);
+      }
+
+      .home-section {
+        padding: 28px 5% 0;
+      }
+
+      .home-section .sh {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      .home-section .sh h3 {
+        font-size: 1.1rem;
+        font-weight: 900;
+      }
+      .home-section .sh a {
+        font-size: 0.85rem;
+        color: var(--red);
+        font-weight: 700;
+      }
+
+      .order-strip {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+
+      .os-card {
+        min-width: 210px;
+        background: white;
+        border: 1px solid var(--gray2);
+        border-radius: var(--radius-sm);
+        padding: 14px 16px;
+        flex-shrink: 0;
+      }
+
+      .cat-row {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+
+      .cr-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 20px;
+        background: var(--gray);
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .recipe-cta {
+        margin: 24px 5% 0;
+        background: linear-gradient(120deg, #1c1c1c, #333);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: white;
+      }
+
+      .recipe-cta h3 {
+        font-size: 1.1rem;
+        font-weight: 900;
+      }
+      .recipe-cta p {
+        opacity: 0.75;
+        font-size: 0.87rem;
+        margin-top: 4px;
+      }
+
+      @media (max-width: 768px) {
+        .quick-actions {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .recipe-cta {
+          flex-direction: column;
+          gap: 14px;
+          text-align: center;
+        }
+        .welcome-bar {
+          flex-direction: column;
+          gap: 12px;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav class="navbar">
+      <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+
+      <div class="nav-links">
+        <a href="marketplace.html" class="hide-mobile">Shop</a>
+        <a href="recipe.html" class="hide-mobile">AI Recipe</a>
+        <a href="blogs.html" class="hide-mobile">Blogs</a>
+
+        <!-- ADMIN LINK -->
+        <a
+          href="admin.html"
+          id="admin-link"
+          class="hide-mobile"
+          style="display: none; font-weight: 700; color: var(--red)"
+        >
+          admin
+        </a>
+
+        <a href="cart.html" class="cart-icon">
+          🛒 <span class="badge" id="cart-badge" style="display: none">0</span>
+        </a>
+
+        <a
+          href="profile.html"
+          style="display: flex; align-items: center; gap: 6px; font-weight: 700"
+        >
+          👤 <span id="nav-username"></span>
+        </a>
+
+        <button
+          onclick="logout()"
+          style="
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: none;
+            border: none;
+            cursor: pointer;
+          "
+        >
+          Logout
+        </button>
+      </div>
+    </nav>
+
+    <div class="welcome-bar">
+      <div>
+        <h2>Good day, <span id="wb-name">there</span>! 👋</h2>
+        <p>What are you cooking today?</p>
+      </div>
+      <div class="avatar" id="wb-avatar">?</div>
+    </div>
+
+    <div class="qsearch">
+      <input
+        id="qs"
+        type="text"
+        placeholder="🔍 Search groceries, recipes, blogs…"
+        onkeydown="goSearch(event)"
+      />
+    </div>
+
+    <div class="quick-actions">
+      <div
+        class="qa-card qa-green"
+        onclick="location.href = 'marketplace.html'"
+      >
+        <div class="qa-icon">🛒</div>
+        <h4>Shop Now</h4>
+        <p>Fresh groceries</p>
+      </div>
+
+      <div class="qa-card qa-blue" onclick="location.href = 'recipe.html'">
+        <div class="qa-icon">🤖</div>
+        <h4>AI Recipe</h4>
+        <p>Generate instantly</p>
+      </div>
+
+      <div class="qa-card qa-yellow" onclick="location.href = 'orders.html'">
+        <div class="qa-icon">📦</div>
+        <h4>My Orders</h4>
+        <p>Track deliveries</p>
+      </div>
+
+      <div class="qa-card qa-red" onclick="location.href = 'blogs.html'">
+        <div class="qa-icon">📝</div>
+        <h4>Blogs</h4>
+        <p>Food stories</p>
+      </div>
+    </div>
+
+    <div class="home-section">
+      <div class="sh">
+        <h3>Browse Categories</h3>
+        <a href="marketplace.html">See all →</a>
+      </div>
+      <div class="cat-row" id="cat-row"></div>
+    </div>
+
+    <div class="home-section" id="orders-section" style="display: none">
+      <div class="sh">
+        <h3>Recent Orders</h3>
+        <a href="orders.html">View all →</a>
+      </div>
+      <div class="order-strip" id="order-strip"></div>
+    </div>
+
+    <div class="home-section">
+      <div class="sh">
+        <h3>Featured Products</h3>
+        <a href="marketplace.html">View all →</a>
+      </div>
+      <div class="products-grid" id="products-grid"></div>
+    </div>
+
+    <div class="recipe-cta">
+      <div>
+        <h3>🤖 Try AI Recipe Generator</h3>
+        <p>
+          Upload a photo of your fridge or type ingredients — full recipe in
+          seconds!
+        </p>
+        <button
+          class="btn btn-primary"
+          style="margin-top: 14px"
+          onclick="location.href = 'recipe.html'"
+        >
+          Generate Recipe →
+        </button>
+      </div>
+      <div style="font-size: 3rem">🧑‍🍳</div>
+    </div>
+
+    <div style="height: 50px"></div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+
+    <script>
+      if (!isLoggedIn()) {
+        window.location.replace("login.html");
+      }
+
+      const CATS = [
+        { name: "Vegetables", icon: "🥦" },
+        { name: "Grains", icon: "🌾" },
+        { name: "Meat", icon: "🍗" },
+        { name: "Dairy", icon: "🧀" },
+        { name: "Spices", icon: "🌶️" },
+        { name: "Oils", icon: "🫒" },
+        { name: "Pulses", icon: "🫘" },
+        { name: "Fruits", icon: "🍎" },
+      ];
+
+      function init() {
+        const user = getUser();
+
+        if (!user) return;
+
+        document.getElementById("nav-username").textContent = user.username;
+        document.getElementById("wb-name").textContent = user.username;
+        document.getElementById("wb-avatar").textContent =
+          user.username[0].toUpperCase();
+
+        if (user.username === "admin") {
+          document.getElementById("admin-link").style.display = "inline";
+        }
+      }
+
+      function goSearch(e) {
+        if (e.key !== "Enter") return;
+        const q = document.getElementById("qs").value.trim();
+        if (q)
+          window.location.href = `marketplace.html?q=${encodeURIComponent(q)}`;
+      }
+
+      document.getElementById("cat-row").innerHTML = CATS.map(
+        (c) =>
+          `<div class="cr-pill" onclick="location.href='marketplace.html?cat=${c.name}'">${c.icon} ${c.name}</div>`,
+      ).join("");
+
+      init();
+    </script>
+  </body>
+</html>

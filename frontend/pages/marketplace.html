@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — Marketplace</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    .page-header { background:var(--gray); padding:28px 5%; }
+    .page-header h1 { font-size:1.6rem; font-weight:900; }
+    .market-layout { display:grid; grid-template-columns:220px 1fr; gap:24px; padding:28px 5%; }
+    .sidebar { background:white; border-radius:var(--radius); border:1px solid var(--gray2); padding:20px; height:fit-content; position:sticky; top:80px; }
+    .sidebar h3 { font-size:0.85rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; color:var(--text-muted); }
+    .sidebar .cat-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; cursor:pointer; font-size:0.9rem; font-weight:600; transition:all 0.15s; }
+    .sidebar .cat-item:hover, .sidebar .cat-item.active { background:var(--red-light); color:var(--red); }
+    .products-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .products-header h2 { font-size:1.1rem; font-weight:800; }
+    .sort-select { border:1.5px solid var(--gray2); border-radius:8px; padding:8px 12px; font-size:0.85rem; outline:none; }
+    @media(max-width:768px){.market-layout{grid-template-columns:1fr}.sidebar{display:none}}
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+  <div class="nav-links">
+    <a href="recipe.html" class="hide-mobile">AI Recipe</a>
+    <a href="blogs.html" class="hide-mobile">Blogs</a>
+    <a href="cart.html" class="cart-icon">🛒 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    <div id="nav-user" style="display:none;align-items:center;gap:12px;">
+      <a href="profile.html">👤 <span id="nav-username"></span></a>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>🛒 Fresh Marketplace</h1>
+  <p style="color:var(--text-muted);margin-top:4px;">Farm-fresh ingredients delivered to your door</p>
+</div>
+
+<div class="market-layout">
+  <aside class="sidebar">
+    <h3>Categories</h3>
+    <div id="sidebar-cats"></div>
+  </aside>
+  <main>
+    <!-- Search bar -->
+    <div style="margin-bottom:18px;">
+      <input type="text" id="search-box" placeholder="🔍 Search products…" oninput="filterProducts()"
+        style="width:100%;padding:12px 16px;border:1.5px solid var(--gray2);border-radius:10px;font-size:0.95rem;outline:none;">
+    </div>
+    <div class="products-header">
+      <h2 id="products-count">Loading…</h2>
+      <select class="sort-select" onchange="sortProducts(this.value)">
+        <option value="">Sort by</option>
+        <option value="price-asc">Price: Low → High</option>
+        <option value="price-desc">Price: High → Low</option>
+        <option value="name">Name A-Z</option>
+      </select>
+    </div>
+    <div class="products-grid" id="products-grid"></div>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+const CATS = ['All','Vegetables','Grains','Meat','Seafood','Eggs','Dairy','Spices','Oils','Pulses','Fruits','Condiments'];
+let allProducts = [], activeCat = 'All', searchQ = '';
+
+const params = new URLSearchParams(location.search);
+activeCat = params.get('cat') || 'All';
+
+document.getElementById('sidebar-cats').innerHTML = CATS.map(c=>`
+  <div class="cat-item ${c===activeCat?'active':''}" onclick="setCat('${c}')">
+    ${getCategoryEmoji(c)} ${c}
+  </div>`).join('');
+
+async function loadProducts() {
+  try {
+    allProducts = await API.products.list();
+    renderProducts();
+  } catch(e) {
+    document.getElementById('products-grid').innerHTML = `<p style="color:var(--text-muted);padding:20px">${e.message}</p>`;
+  }
+}
+
+function setCat(cat) {
+  activeCat = cat;
+  document.querySelectorAll('.cat-item').forEach(el => el.classList.toggle('active', el.textContent.trim().includes(cat)));
+  renderProducts();
+}
+
+function filterProducts() {
+  searchQ = document.getElementById('search-box').value.toLowerCase();
+  renderProducts();
+}
+
+let sortMode = '';
+function sortProducts(mode) { sortMode = mode; renderProducts(); }
+
+function renderProducts() {
+  let products = allProducts;
+  if (activeCat !== 'All') products = products.filter(p => p.category === activeCat);
+  if (searchQ) products = products.filter(p => p.name.toLowerCase().includes(searchQ));
+  if (sortMode === 'price-asc') products = [...products].sort((a,b) => a.price-b.price);
+  if (sortMode === 'price-desc') products = [...products].sort((a,b) => b.price-a.price);
+  if (sortMode === 'name') products = [...products].sort((a,b) => a.name.localeCompare(b.name));
+  document.getElementById('products-count').textContent = `${products.length} Products`;
+  if (products.length === 0) {
+    document.getElementById('products-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div><h3>No products found</h3><p>Try a different category or search term</p></div>`;
+    return;
+  }
+  document.getElementById('products-grid').innerHTML = products.map(p=>`
+    <div class="product-card">
+      <div class="img-wrap">${getCategoryEmoji(p.category)}</div>
+      <div class="card-body">
+        <h3>${p.name}</h3>
+        <div class="meta">${p.unit} · ${p.category}</div>
+      </div>
+      <div class="card-footer">
+        <div class="price">${formatPrice(p.price)} <span>/ ${p.unit}</span></div>
+        <button class="btn-add" onclick="addToCart(${p.id},'${p.name}')">+ Add</button>
+      </div>
+    </div>`).join('');
+}
+
+async function addToCart(pid, name) {
+  if (!requireAuth()) return;
+  try {
+    await API.cart.add({ product_id: pid, quantity: 1 });
+    showToast(`${name} added to cart 🛒`);
+    updateCartBadge();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+updateNavAuth(); updateCartBadge(); loadProducts();
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — Blogs</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+<nav class="navbar">
+  <a href="home.html" class="logo"><span>🍽️ AI Kitchen</span></a>
+  <div class="nav-links">
+    <a href="marketplace.html" class="hide-mobile">Shop</a>
+    <a href="recipe.html" class="hide-mobile">AI Recipe</a>
+    <a href="cart.html" class="cart-icon">🛒 <span class="badge" id="cart-badge" style="display:none">0</span></a>
+    <div id="nav-user" style="display:none;align-items:center;gap:12px;">
+      <a href="profile.html">👤 <span id="nav-username"></span></a>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<div class="blogs-page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <div>
+      <h1 style="font-size:1.6rem;font-weight:900;">📝 Food Stories & Tips</h1>
+      <p style="color:var(--text-muted);margin-top:4px;">Community-driven food blogs by our users</p>
+    </div>
+    <button class="btn btn-primary" onclick="openNewBlog()" id="new-blog-btn" style="display:none;">+ Write Blog</button>
+  </div>
+  <div class="blog-grid" id="blog-grid"><div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div></div></div>
+</div>
+
+<!-- New / Edit Blog Modal -->
+<div class="modal-overlay hidden" id="blog-modal">
+  <div class="modal" style="max-width:560px;">
+    <h2 id="blog-modal-title">✍️ New Blog Post</h2>
+    <input type="hidden" id="edit-blog-id"/>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="blog-title" placeholder="e.g. My Secret Biryani Recipe"/>
+    </div>
+    <div class="form-group">
+      <label>Content</label>
+      <textarea id="blog-content" placeholder="Share your food story, tips or recipe..." style="min-height:160px;"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px;">
+      <button class="btn btn-outline" style="flex:1" onclick="closeBlogModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveBlog()" id="blog-save-btn">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- Blog Detail Modal -->
+<div class="modal-overlay hidden" id="blog-detail-modal">
+  <div class="modal" style="max-width:620px;">
+    <div id="blog-detail-content"></div>
+    <button class="btn btn-outline" style="margin-top:20px;width:100%;" onclick="document.getElementById('blog-detail-modal').classList.add('hidden')">Close</button>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+const EMOJIS = ['🍕','🍜','🥗','🍛','🧁','🍣','🥘','🍲','🥙','🫕','🍱','🥞'];
+
+async function loadBlogs() {
+  try {
+    const blogs = await API.blogs.list();
+    const user = getUser();
+    if (user) document.getElementById('new-blog-btn').style.display='flex';
+    if (!blogs.length) {
+      document.getElementById('blog-grid').innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="icon">📝</div><h3>No blogs yet</h3><p>Be the first to share your food story!</p></div>`;
+      return;
+    }
+    document.getElementById('blog-grid').innerHTML = blogs.map((b,i)=>`
+      <div class="blog-card" onclick="viewBlog(${b.id})">
+        <div class="blog-thumb">${EMOJIS[i%EMOJIS.length]}</div>
+        <div class="blog-body">
+          <h3>${b.title}</h3>
+          <p>${b.content}</p>
+          <div class="blog-meta">
+            <span>${formatDate(b.created_at)}</span>
+            ${user && (user.id===b.user_id||user.role==='admin')?`<span onclick="event.stopPropagation();editBlog(${b.id},'${encodeURIComponent(b.title)}','${encodeURIComponent(b.content)}')" style="color:var(--red);font-weight:700;">Edit / Delete</span>`:''}
+          </div>
+        </div>
+      </div>`).join('');
+  } catch(e) { document.getElementById('blog-grid').innerHTML=`<p style="color:var(--text-muted);padding:20px">${e.message}</p>`; }
+}
+
+async function viewBlog(id) {
+  document.getElementById('blog-detail-content').innerHTML='<div class="loading-wrap"><div class="spinner"></div></div>';
+  document.getElementById('blog-detail-modal').classList.remove('hidden');
+  try {
+    const b = await API.blogs.get(id);
+    const user = getUser();
+    document.getElementById('blog-detail-content').innerHTML=`
+      <h2 style="font-size:1.3rem;font-weight:900;margin-bottom:8px;">${b.title}</h2>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:20px;">${formatDate(b.created_at)}</p>
+      <div style="font-size:0.95rem;line-height:1.8;white-space:pre-wrap;">${b.content}</div>
+      ${user&&(user.id===b.user_id||user.role==='admin')?`<div style="display:flex;gap:10px;margin-top:24px;">
+        <button class="btn btn-outline btn-sm" onclick="editBlog(${b.id},'${encodeURIComponent(b.title)}','${encodeURIComponent(b.content)}')">✏️ Edit</button>
+        <button class="btn btn-sm" style="background:#f8d7da;color:#842029;" onclick="deleteBlog(${b.id})">🗑 Delete</button>
+      </div>`:''}`;
+  } catch(e) { document.getElementById('blog-detail-content').innerHTML=`<p style="color:var(--text-muted)">${e.message}</p>`; }
+}
+
+function openNewBlog() {
+  if (!requireAuth()) return;
+  document.getElementById('blog-modal-title').textContent='✍️ New Blog Post';
+  document.getElementById('edit-blog-id').value='';
+  document.getElementById('blog-title').value='';
+  document.getElementById('blog-content').value='';
+  document.getElementById('blog-save-btn').textContent='Publish';
+  document.getElementById('blog-modal').classList.remove('hidden');
+}
+
+function editBlog(id, titleEnc, contentEnc) {
+  if (!requireAuth()) return;
+  document.getElementById('blog-detail-modal').classList.add('hidden');
+  document.getElementById('blog-modal-title').textContent='✏️ Edit Blog';
+  document.getElementById('edit-blog-id').value=id;
+  document.getElementById('blog-title').value=decodeURIComponent(titleEnc);
+  document.getElementById('blog-content').value=decodeURIComponent(contentEnc);
+  document.getElementById('blog-save-btn').textContent='Save Changes';
+  document.getElementById('blog-modal').classList.remove('hidden');
+}
+
+function closeBlogModal() { document.getElementById('blog-modal').classList.add('hidden'); }
+
+async function saveBlog() {
+  const id = document.getElementById('edit-blog-id').value;
+  const title = document.getElementById('blog-title').value.trim();
+  const content = document.getElementById('blog-content').value.trim();
+  if (!title||!content) { showToast('Title and content are required','error'); return; }
+  const btn = document.getElementById('blog-save-btn');
+  btn.textContent='Saving…'; btn.disabled=true;
+  try {
+    if (id) { await API.blogs.update(id, { title, content }); showToast('Blog updated!'); }
+    else { await API.blogs.create({ title, content }); showToast('Blog published! 🎉'); }
+    closeBlogModal();
+    loadBlogs();
+  } catch(e) { showToast(e.message,'error'); }
+  btn.textContent='Save'; btn.disabled=false;
+}
+
+async function deleteBlog(id) {
+  if (!confirm('Delete this blog?')) return;
+  try {
+    await API.blogs.delete(id);
+    showToast('Blog deleted');
+    document.getElementById('blog-detail-modal').classList.add('hidden');
+    loadBlogs();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+updateNavAuth(); updateCartBadge(); loadBlogs();
+</script>
+</body>
+</html>

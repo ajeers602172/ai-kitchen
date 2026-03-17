@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Kitchen — Order food & groceries</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <style>
+    .hero-badge { display:inline-block; background:rgba(255,255,255,0.2); border-radius:20px; padding:4px 16px; font-size:0.82rem; font-weight:700; margin-bottom:16px; letter-spacing:0.5px; }
+    .stats-bar { background:white; border-radius:var(--radius); box-shadow:var(--shadow); display:flex; gap:0; margin:0 5% -30px; position:relative; z-index:10; overflow:hidden; }
+    .stat-item { flex:1; padding:20px; text-align:center; border-right:1px solid var(--gray2); }
+    .stat-item:last-child { border-right:none; }
+    .stat-item .num { font-size:1.6rem; font-weight:900; color:var(--red); }
+    .stat-item .label { font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
+    .how-section { background:var(--gray); padding:60px 5% 50px; }
+    .how-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin-top:28px; }
+    .how-card { background:white; border-radius:var(--radius); padding:24px; text-align:center; }
+    .how-card .step { width:40px; height:40px; border-radius:50%; background:var(--red); color:white; font-weight:900; font-size:1rem; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+    .how-card h4 { font-size:0.95rem; font-weight:800; margin-bottom:6px; }
+    .how-card p { font-size:0.82rem; color:var(--text-muted); }
+    .promo-banner { margin:50px 5%; background:linear-gradient(120deg,#1c1c1c,#333); border-radius:var(--radius); padding:36px 40px; display:flex; align-items:center; justify-content:space-between; color:white; }
+    .promo-banner h2 { font-size:1.6rem; font-weight:900; }
+    .promo-banner p { opacity:0.75; margin-top:6px; }
+    .promo-banner .emoji { font-size:4rem; }
+    @media(max-width:768px){.how-grid{grid-template-columns:1fr 1fr}.stats-bar{flex-wrap:wrap}.promo-banner{flex-direction:column;gap:20px;text-align:center}}
+    @media(max-width:480px){.how-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="index.html" class="logo">
+    <span>🍽️ AI Kitchen</span>
+  </a>
+  <div class="nav-links">
+    <a href="pages/marketplace.html" class="hide-mobile">Shop</a>
+    <a href="pages/recipe.html" class="hide-mobile">AI Recipe</a>
+    <a href="pages/blogs.html" class="hide-mobile">Blogs</a>
+    <a href="pages/cart.html" class="cart-icon">
+      🛒 <span class="badge" id="cart-badge" style="display:none">0</span>
+    </a>
+    <div id="nav-user" style="display:none; align-items:center; gap:12px;">
+      <a href="pages/profile.html">👤 <span id="nav-username"></span></a>
+      <a href="pages/orders.html" class="hide-mobile">Orders</a>
+      <button onclick="logout()">Logout</button>
+    </div>
+    <a href="pages/login.html" class="btn-login" id="nav-login">Sign In</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">🚀 AI-Powered Kitchen & Grocery</div>
+  <h1>Discover Recipes, Order<br/>Fresh Groceries</h1>
+  <p>Your smart kitchen companion — AI recipes, fresh marketplace & lightning-fast delivery</p>
+  <div class="hero-search">
+    <input type="text" id="search-input" placeholder="Search ingredients, groceries, recipes…" />
+    <button onclick="doSearch()">Search</button>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item"><div class="num">10K+</div><div class="label">Happy Customers</div></div>
+  <div class="stat-item"><div class="num">500+</div><div class="label">AI Recipes</div></div>
+  <div class="stat-item"><div class="num">200+</div><div class="label">Products</div></div>
+  <div class="stat-item"><div class="num">30 min</div><div class="label">Avg Delivery</div></div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="categories" style="margin-top:50px;">
+  <h2 class="section-title">Shop by Category</h2>
+  <div class="cat-grid" id="cat-grid"></div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
+<section class="products-section">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 class="section-title" style="margin:0;">Featured Products</h2>
+    <a href="pages/marketplace.html" class="btn btn-outline btn-sm">View All →</a>
+  </div>
+  <div class="products-grid" id="products-grid">
+    <div class="loading-wrap"><div class="spinner"></div></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <h2 class="section-title" style="text-align:center;">How AI Kitchen Works</h2>
+  <div class="how-grid">
+    <div class="how-card"><div class="step">1</div><h4>Browse & Add</h4><p>Explore fresh groceries and add them to your cart with one click</p></div>
+    <div class="how-card"><div class="step">2</div><h4>AI Recipes</h4><p>Type or photo your ingredients — AI generates a personalised recipe instantly</p></div>
+    <div class="how-card"><div class="step">3</div><h4>Pay via UPI</h4><p>Scan the generated UPI QR code to pay — secure and instant</p></div>
+    <div class="how-card"><div class="step">4</div><h4>Track Live</h4><p>Follow your order status in real-time from packing to your doorstep</p></div>
+  </div>
+</section>
+
+<!-- PROMO BANNER -->
+<div class="promo-banner">
+  <div>
+    <h2>🤖 Try AI Recipe Generator</h2>
+    <p>Upload a photo of your fridge or type ingredients — get a full recipe in seconds!</p>
+    <a href="pages/recipe.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex;">Get Recipe Now →</a>
+  </div>
+  <div class="emoji">🧑‍🍳</div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <div class="logo-text">🍽️ AI Kitchen</div>
+      <p>Your AI-powered kitchen companion.<br/>Fresh ingredients, smart recipes, fast delivery.</p>
+    </div>
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li onclick="location.href='pages/marketplace.html'">Marketplace</li>
+        <li onclick="location.href='pages/recipe.html'">AI Recipes</li>
+        <li onclick="location.href='pages/blogs.html'">Blogs</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Account</h4>
+      <ul>
+        <li onclick="location.href='pages/login.html'">Sign In / Register</li>
+        <li onclick="location.href='pages/orders.html'">My Orders</li>
+        <li onclick="location.href='pages/profile.html'">Profile & Settings</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Help</h4>
+      <ul>
+        <li>About Us</li>
+        <li>Contact Support</li>
+        <li>Privacy Policy</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">© 2025 AI Kitchen. All rights reserved.</div>
+</footer>
+
+<script src="js/api.js"></script>
+<script src="js/utils.js"></script>
+<script>
+/* Redirect already-logged-in visitors straight to the dashboard */
+if (isLoggedIn()) window.location.replace('pages/home.html');
+
+const CATS = [
+  {name:'Vegetables',icon:'🥦'},{name:'Grains',icon:'🌾'},{name:'Meat',icon:'🍗'},
+  {name:'Dairy',icon:'🧀'},{name:'Spices',icon:'🌶️'},{name:'Oils',icon:'🫒'},
+  {name:'Pulses',icon:'🫘'},{name:'Fruits',icon:'🍎'},
+];
+
+document.getElementById('cat-grid').innerHTML = CATS.map(c=>`
+  <div class="cat-card" onclick="location.href='pages/marketplace.html?cat=${c.name}'">
+    <div class="icon">${c.icon}</div>
+    <span>${c.name}</span>
+  </div>`).join('');
+
+async function loadFeatured() {
+  try {
+    const products = await API.products.list();
+    const featured = products.slice(0, 8);
+    document.getElementById('products-grid').innerHTML = featured.map(p => `
+      <div class="product-card">
+        <div class="img-wrap">${getCategoryEmoji(p.category)}</div>
+        <div class="card-body">
+          <h3>${p.name}</h3>
+          <div class="meta">${p.unit} · ${p.category}</div>
+        </div>
+        <div class="card-footer">
+          <div class="price">${formatPrice(p.price)} <span>/ ${p.unit}</span></div>
+          <button class="btn-add" onclick="addToCart(${p.id}, '${p.name}')">+ Add</button>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    document.getElementById('products-grid').innerHTML = '<p style="padding:20px;color:var(--text-muted)">Could not load products. Make sure the backend is running.</p>';
+  }
+}
+
+async function addToCart(pid, name) {
+  if (!requireAuth()) return;
+  try {
+    await API.cart.add({ product_id: pid, quantity: 1 });
+    showToast(`${name} added to cart 🛒`);
+    updateCartBadge();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (q) window.location.href = `pages/marketplace.html?q=${encodeURIComponent(q)}`;
+}
+
+document.getElementById('search-input').addEventListener('keydown', e => { if(e.key==='Enter') doSearch(); });
+
+updateNavAuth();
+updateCartBadge();
+loadFeatured();
+</script>
+</body>
+</html>
